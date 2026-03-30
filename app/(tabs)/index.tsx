@@ -12,7 +12,7 @@ function ScreeningItem({ screening }: { screening: any }) {
   return (
     <TouchableOpacity 
       style={styles.screeningCard}
-      onPress={() => router.push({ pathname: '/movie/[id]', params: { id: screening.movieId } })}
+      onPress={() => router.push({ pathname: '/movie/[id]', params: { id: screening.movieId, screeningId: screening.id } })}
     >
       <View style={styles.movieHeader}>
         <Text style={styles.screeningMovieTitle}>{movie?.title || 'Nieznany'}</Text>
