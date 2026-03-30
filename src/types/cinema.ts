@@ -1,0 +1,33 @@
+export interface CastMember {
+  name: string;
+  role: string;
+}
+
+export interface Movie {
+  id: string;
+  title: string;
+  durationMinutes: number;
+  genre: string;
+  format: string;
+  poster: any;
+  description: string;
+  baseTicketPrice: number;
+  cast: CastMember[];
+}
+
+export interface Screening {
+  id: string;
+  movieId: string;
+  startTime: string;
+  date: string;
+  room: string;
+  availableSeats: number;
+  totalSeats: number;
+}
+
+export interface DashboardStats {
+  ticketsSoldToday: number;
+  revenueToday: number;
+  activeScreenings: number;
+  issuesReported: number;
+}

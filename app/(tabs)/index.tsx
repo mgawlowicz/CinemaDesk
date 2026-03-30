@@ -1,98 +1,154 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React from 'react';
+import { ScrollView, StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatCard } from '../../src/components/StatCard';
+import { COLORS, SIZES, SPACING } from '../../src/constants/theme';
+import { CinemaDataService } from '../../src/services/MockDataService';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
-
-export default function HomeScreen() {
+function ScreeningItem({ screening }: { screening: any }) {
+  const router = useRouter();
+  const movie = CinemaDataService.getMovieById(screening.movieId);
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <TouchableOpacity 
+      style={styles.screeningCard}
+      onPress={() => router.push({ pathname: '/movie/[id]', params: { id: screening.movieId } })}
+    >
+      <View style={styles.movieHeader}>
+        <Text style={styles.screeningMovieTitle}>{movie?.title || 'Nieznany'}</Text>
+        <Text style={styles.screeningDetails}>{screening.startTime}</Text>
+      </View>
+      <View style={styles.badge}>
+        <Text style={styles.badgeText}>{screening.availableSeats} wolne</Text>
+      </View>
+    </TouchableOpacity>
+  );
+}
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+export default function Dashboard() {
+  const stats = CinemaDataService.getDashboardStats();
+  const screenings = CinemaDataService.getTodayScreenings();
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+
+        <View style={styles.header}>
+          <Text style={styles.title}>Cześć, Mateusz!</Text>
+          <Text style={styles.subtitle}>Zobacz podsumowanie na dzisiaj</Text>
+        </View>
+
+        <View style={styles.statsGrid}>
+          <StatCard title="Sprzedane Bilety" value={stats.ticketsSoldToday} />
+          <StatCard title="Utarg (PLN)" value={`${stats.revenueToday} zł`} />
+          <StatCard title="Trwające Seanse" value={stats.activeScreenings} />
+          <StatCard title="Zgłoszone Usterki" value={stats.issuesReported} />
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Najbliższe seanse</Text>
+
+          <Text style={styles.roomLabel}>SALA 1</Text>
+          <View style={styles.roomGroup}>
+            {screenings.filter(s => s.room === 'Sala 1').map(s => (
+              <ScreeningItem key={s.id} screening={s} />
+            ))}
+          </View>
+
+          <Text style={styles.roomLabel}>SALA 2</Text>
+          <View style={styles.roomGroup}>
+            {screenings.filter(s => s.room === 'Sala 2').map(s => (
+              <ScreeningItem key={s.id} screening={s} />
+            ))}
+          </View>
+
+          <Text style={styles.roomLabel}>SALA 3</Text>
+          <View style={styles.roomGroup}>
+            {screenings.filter(s => s.room === 'Sala 3').map(s => (
+              <ScreeningItem key={s.id} screening={s} />
+            ))}
+          </View>
+        </View>
+
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  scrollContent: {
+    padding: SPACING.md,
+    gap: SPACING.lg,
+  },
+  header: {
+    gap: SPACING.xs,
+  },
+  title: {
+    color: COLORS.text,
+    fontSize: SIZES.fontXLarge,
+    fontWeight: 'bold',
+  },
+  subtitle: {
+    color: COLORS.textSecondary,
+    fontSize: SIZES.fontMedium,
+  },
+  statsGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+  },
+  section: {
+    gap: SPACING.md,
+  },
+  sectionTitle: {
+    color: COLORS.text,
+    fontSize: SIZES.fontLarge,
+    fontWeight: 'bold',
+  },
+  roomLabel: {
+    color: COLORS.primary,
+    fontSize: SIZES.fontMedium,
+    fontWeight: 'bold',
+    textTransform: 'uppercase',
+  },
+  roomGroup: {
+    gap: SPACING.sm,
+    marginBottom: SPACING.sm,
+  },
+  screeningCard: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
+    backgroundColor: COLORS.surface,
+    padding: SPACING.md,
+    borderRadius: SIZES.radius,
+    gap: SPACING.md,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  movieHeader: {
+    flex: 1,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  screeningMovieTitle: {
+    color: COLORS.text,
+    fontSize: SIZES.fontMedium,
+    fontWeight: 'bold',
+  },
+  screeningDetails: {
+    color: COLORS.textSecondary,
+    fontSize: SIZES.fontSmall,
+  },
+  badge: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    borderRadius: 8,
+  },
+  badgeText: {
+    color: COLORS.text,
+    fontSize: SIZES.fontSmall,
+    fontWeight: 'bold',
   },
 });
