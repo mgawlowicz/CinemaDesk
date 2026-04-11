@@ -81,6 +81,14 @@ export class CinemaDataService {
     return MOCK_MOVIES;
   }
 
+  static getScreeningsByMovieId(movieId: string): Screening[] {
+    return MOCK_SCREENINGS.filter(s => s.movieId === movieId);
+  }
+
+  static getScreeningById(id: string): Screening | undefined {
+    return MOCK_SCREENINGS.find(s => s.id === id);
+  }
+
   static getMovieStats(movieId: string) {
     const stats: Record<string, any> = {
       '1': { sold: 120, revenue: 3000, occupancy: '85%' },

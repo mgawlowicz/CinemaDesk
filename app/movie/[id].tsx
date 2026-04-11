@@ -7,7 +7,7 @@ import { CinemaDataService } from '../../src/services/MockDataService';
 import { Ionicons } from '@expo/vector-icons';
 
 export default function MovieDetails() {
-  const { id } = useLocalSearchParams();
+  const { id, screeningId } = useLocalSearchParams();
   const router = useRouter();
   const movie = CinemaDataService.getMovieById(id as string);
   const stats = CinemaDataService.getMovieStats(id as string);
@@ -77,7 +77,10 @@ export default function MovieDetails() {
       </ScrollView>
 
       <View style={styles.bottomActions}>
-        <TouchableOpacity style={styles.primaryButton}>
+        <TouchableOpacity 
+          style={styles.primaryButton}
+          onPress={() => router.push({ pathname: '/movie/booking', params: { id, screeningId } })}
+        >
           <Text style={styles.buttonText}>Sprzedaj bilet</Text>
         </TouchableOpacity>
       </View>
