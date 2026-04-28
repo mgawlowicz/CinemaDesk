@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { StatCard } from '../../src/components/StatCard';
 import { COLORS, SIZES, SPACING } from '../../src/constants/theme';
 import { CinemaDataService } from '../../src/services/MockDataService';
@@ -25,9 +26,22 @@ function ScreeningItem({ screening }: { screening: any }) {
   );
 }
 
+import { useIsFocused } from '@react-navigation/native';
+
 export default function Dashboard() {
-  const stats = CinemaDataService.getDashboardStats();
-  const screenings = CinemaDataService.getTodayScreenings();
+  const router = useRouter();
+  const isFocused = useIsFocused();
+  
+  const [stats, setStats] = useState(CinemaDataService.getDashboardStats());
+  const [screenings, setScreenings] = useState(CinemaDataService.getTodayScreenings());
+
+  useEffect(() => {
+    if (isFocused) {
+      setStats(CinemaDataService.getDashboardStats());
+      setScreenings(CinemaDataService.getTodayScreenings());
+    }
+  }, [isFocused]);
+
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -38,12 +52,26 @@ export default function Dashboard() {
           <Text style={styles.subtitle}>Zobacz podsumowanie na dzisiaj</Text>
         </View>
 
+        <TouchableOpacity 
+          style={styles.quickActionButton}
+          onPress={() => router.push('/report')}
+        >
+          <Ionicons name="alert-circle" size={24} color={COLORS.text} />
+          <Text style={styles.quickActionText}>Szybkie zgłoszenie awarii</Text>
+        </TouchableOpacity>
+
         <View style={styles.statsGrid}>
           <StatCard title="Sprzedane Bilety" value={stats.ticketsSoldToday} />
           <StatCard title="Utarg (PLN)" value={`${stats.revenueToday} zł`} />
           <StatCard title="Trwające Seanse" value={stats.activeScreenings} />
-          <StatCard title="Zgłoszone Usterki" value={stats.issuesReported} />
+          <StatCard 
+            title="Zgłoszone Usterki" 
+            value={stats.issuesReported} 
+            onPress={() => router.push('/issues')}
+          />
         </View>
+
+
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Najbliższe seanse</Text>
@@ -100,6 +128,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: SPACING.sm,
+  },
+  quickActionButton: {
+    backgroundColor: COLORS.danger,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SPACING.md,
+    borderRadius: SIZES.radius,
+    gap: SPACING.sm,
+  },
+  quickActionText: {
+    color: COLORS.text,
+    fontSize: SIZES.fontMedium,
+    fontWeight: 'bold',
   },
   section: {
     gap: SPACING.md,

@@ -31,3 +31,17 @@ export interface DashboardStats {
   activeScreenings: number;
   issuesReported: number;
 }
+
+export interface TicketIssue {
+  id: string;
+  createdAt: string;
+  category: string;
+  categoryLabel: string;
+  room: string;
+  description: string;
+  isUrgent: boolean;
+  status: 'open' | 'resolved';
+}
+
+
+
