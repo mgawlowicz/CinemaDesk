@@ -1,4 +1,4 @@
-import { Movie, Screening, DashboardStats } from '../types/cinema';
+import { Movie, Screening, DashboardStats, TicketIssue } from '../types/cinema';
 
 const MOCK_MOVIES: Movie[] = [
   { 
@@ -46,14 +46,10 @@ const MOCK_SCREENINGS: Screening[] = [
   { id: 's4', movieId: '2', startTime: '20:30', date: '2026-03-30', room: 'Sala 1', availableSeats: 30, totalSeats: 120 },
   { id: 's5', movieId: '1', startTime: '21:00', date: '2026-03-30', room: 'Sala 2', availableSeats: 5, totalSeats: 80 },
   { id: 's6', movieId: '3', startTime: '22:15', date: '2026-03-30', room: 'Sala 1', availableSeats: 80, totalSeats: 120 },
-  
-  { id: 's7', movieId: '1', startTime: '14:00', date: '2026-03-31', room: 'Sala 1', availableSeats: 120, totalSeats: 120 },
-  { id: 's8', movieId: '2', startTime: '15:30', date: '2026-03-31', room: 'Sala 2', availableSeats: 80, totalSeats: 80 },
-  { id: 's9', movieId: '3', startTime: '16:00', date: '2026-03-31', room: 'Sala 3', availableSeats: 150, totalSeats: 150 },
-  
-  { id: 's10', movieId: '1', startTime: '11:00', date: '2026-04-01', room: 'Sala 1', availableSeats: 120, totalSeats: 120 },
-  { id: 's11', movieId: '2', startTime: '12:30', date: '2026-04-01', room: 'Sala 2', availableSeats: 80, totalSeats: 80 },
 ];
+
+// Pamięć podręczna dla zgłoszonych awarii
+let reportedIssues: any[] = [];
 
 export class CinemaDataService {
   static getDashboardStats(): DashboardStats {
@@ -61,8 +57,33 @@ export class CinemaDataService {
       ticketsSoldToday: 342,
       revenueToday: 8550.00,
       activeScreenings: 5,
-      issuesReported: 0,
+      issuesReported: reportedIssues.filter(i => i.status === 'open').length, // Tylko aktywne
     };
+  }
+
+  static reportIssue(issue: { category: string, categoryLabel: string, room: string, description: string, isUrgent: boolean }) {
+    const newIssue = {
+      id: Math.random().toString(36).substr(2, 9),
+      createdAt: new Date().toISOString(),
+      status: 'open',
+      ...issue
+    };
+    reportedIssues.push(newIssue);
+    return newIssue;
+  }
+
+
+  static getAllIssues() {
+    return [...reportedIssues].reverse(); // Najnowsze na górze
+  }
+
+  static resolveIssue(id: string) {
+    const index = reportedIssues.findIndex(i => i.id === id);
+    if (index !== -1) {
+      reportedIssues[index].status = 'resolved';
+      return true;
+    }
+    return false;
   }
 
   static getTodayScreenings(): Screening[] {

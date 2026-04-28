@@ -1,20 +1,23 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { COLORS, SIZES, SPACING } from '../constants/theme';
 
 interface StatCardProps {
   title: string;
   value: string | number;
+  onPress?: () => void;
 }
 
-export const StatCard: React.FC<StatCardProps> = ({ title, value }) => {
+export const StatCard: React.FC<StatCardProps> = ({ title, value, onPress }) => {
+  const CardContainer = onPress ? TouchableOpacity : View;
+  
   return (
-    <View style={styles.card}>
+    <CardContainer style={styles.card} onPress={onPress}>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.value}>{value}</Text>
-    </View>
+    </CardContainer>
   );
 };
+
 
 const styles = StyleSheet.create({
   card: {
