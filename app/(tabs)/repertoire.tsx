@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useIsFocused } from '@react-navigation/native';
 import { COLORS, SIZES, SPACING } from '../../src/constants/theme';
 import { CinemaDataService } from '../../src/services/MockDataService';
 
@@ -40,7 +41,15 @@ const DAYS = [
 
 export default function Repertoire() {
   const [selectedDate, setSelectedDate] = useState(DAYS[0].value);
-  const movies = CinemaDataService.getAllMovies();
+  const [movies, setMovies] = useState(CinemaDataService.getAllMovies());
+  const isFocused = useIsFocused();
+
+  useEffect(() => {
+    if (isFocused) {
+      setMovies([...CinemaDataService.getAllMovies()]);
+    }
+  }, [isFocused]);
+
   const allScreenings = CinemaDataService.getScreeningsByDate(selectedDate);
   const selectedDayLabel = DAYS.find(d => d.value === selectedDate)?.full;
 
