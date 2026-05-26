@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View, TouchableOpacity } from 'react-nati
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useIsFocused } from '@react-navigation/native';
 import { StatCard } from '../../src/components/StatCard';
 import { COLORS, SIZES, SPACING } from '../../src/constants/theme';
 import { CinemaDataService } from '../../src/services/MockDataService';
@@ -25,8 +26,6 @@ function ScreeningItem({ screening }: { screening: any }) {
     </TouchableOpacity>
   );
 }
-
-import { useIsFocused } from '@react-navigation/native';
 
 export default function Dashboard() {
   const router = useRouter();
