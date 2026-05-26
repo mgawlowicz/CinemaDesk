@@ -1,7 +1,9 @@
+import React, { useState, useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useIsFocused } from '@react-navigation/native';
 import { COLORS, SIZES, SPACING } from '../../src/constants/theme';
 import { CinemaDataService } from '../../src/services/MockDataService';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,7 +11,15 @@ import { Ionicons } from '@expo/vector-icons';
 export default function MovieDetails() {
   const { id, screeningId } = useLocalSearchParams();
   const router = useRouter();
-  const movie = CinemaDataService.getMovieById(id as string);
+  const isFocused = useIsFocused();
+  const [movie, setMovie] = useState(CinemaDataService.getMovieById(id as string));
+
+  useEffect(() => {
+    if (isFocused) {
+      setMovie(CinemaDataService.getMovieById(id as string));
+    }
+  }, [isFocused, id]);
+
   const stats = CinemaDataService.getMovieStats(id as string);
 
   if (!movie) return null;
@@ -61,7 +71,11 @@ export default function MovieDetails() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.castList}>
             {movie.cast.map((actor, index) => (
               <View key={index} style={styles.castMember}>
-                <View style={styles.castPlaceholder} />
+                {actor.image ? (
+                  <Image source={actor.image} style={styles.castImage} contentFit="cover" />
+                ) : (
+                  <View style={styles.castPlaceholder} />
+                )}
                 <Text style={styles.castName} numberOfLines={1}>{actor.name}</Text>
                 <Text style={styles.castRole} numberOfLines={1}>{actor.role}</Text>
               </View>
@@ -187,9 +201,15 @@ const styles = StyleSheet.create({
     paddingRight: SPACING.md,
   },
   castMember: {
-    width: 100, // Zrównane z szerokością zdjęcia (castPlaceholder)
+    width: 100,
     alignItems: 'flex-start',
     gap: 8,
+  },
+  castImage: {
+    width: 100,
+    height: 140,
+    borderRadius: 8,
+    backgroundColor: COLORS.surface,
   },
   castPlaceholder: {
     width: 100,

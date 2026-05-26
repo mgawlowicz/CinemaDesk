@@ -1,6 +1,7 @@
 export interface CastMember {
   name: string;
   role: string;
+  image?: any;
 }
 
 export interface Movie {

@@ -1,12 +1,18 @@
 import { Stack, usePathname, useRouter } from "expo-router";
+import { useEffect } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { COLORS } from "../src/constants/theme";
 import { useShake } from "../src/hooks/useShake";
+import { CinemaDataService } from "../src/services/MockDataService";
 
 export default function RootLayout() {
   const router = useRouter();
   const pathname = usePathname();
+
+  useEffect(() => {
+    CinemaDataService.loadMoviesFromApi();
+  }, []);
 
   useShake(() => {
     if (pathname !== "/report") {
