@@ -51,13 +51,23 @@ export default function Dashboard() {
           <Text style={styles.subtitle}>Zobacz podsumowanie na dzisiaj</Text>
         </View>
 
-        <TouchableOpacity 
-          style={styles.quickActionButton}
-          onPress={() => router.push('/report')}
-        >
-          <Ionicons name="alert-circle" size={24} color={COLORS.text} />
-          <Text style={styles.quickActionText}>Szybkie zgłoszenie awarii</Text>
-        </TouchableOpacity>
+        <View style={styles.actionButtonsRow}>
+          <TouchableOpacity 
+            style={[styles.actionButton, { backgroundColor: COLORS.danger }]}
+            onPress={() => router.push('/report')}
+          >
+            <Ionicons name="alert-circle" size={20} color={COLORS.text} />
+            <Text style={styles.actionButtonText}>Zgłoś awarię</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={[styles.actionButton, { backgroundColor: COLORS.primary }]}
+            onPress={() => router.push('/scanner')}
+          >
+            <Ionicons name="qr-code" size={20} color={COLORS.text} />
+            <Text style={styles.actionButtonText}>Skanuj bilet</Text>
+          </TouchableOpacity>
+        </View>
 
         <View style={styles.statsGrid}>
           <StatCard title="Sprzedane Bilety" value={stats.ticketsSoldToday} />
@@ -128,8 +138,12 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: SPACING.sm,
   },
-  quickActionButton: {
-    backgroundColor: COLORS.danger,
+  actionButtonsRow: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+  },
+  actionButton: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -137,7 +151,7 @@ const styles = StyleSheet.create({
     borderRadius: SIZES.radius,
     gap: SPACING.sm,
   },
-  quickActionText: {
+  actionButtonText: {
     color: COLORS.text,
     fontSize: SIZES.fontMedium,
     fontWeight: 'bold',

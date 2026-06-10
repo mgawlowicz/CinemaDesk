@@ -36,6 +36,13 @@ export default function RootLayout() {
               gestureEnabled: true
             }}
           />
+          <Stack.Screen
+            name="scanner"
+            options={{
+              presentation: "modal",
+              gestureEnabled: true
+            }}
+          />
         </Stack>
       </View>
     </SafeAreaProvider>
