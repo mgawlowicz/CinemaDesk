@@ -69,6 +69,14 @@ export default function Dashboard() {
           </TouchableOpacity>
         </View>
 
+        <TouchableOpacity 
+          style={styles.roomsManageButton}
+          onPress={() => router.push('/rooms')}
+        >
+          <Ionicons name="business" size={20} color={COLORS.primary} />
+          <Text style={styles.roomsManageButtonText}>Zarządzanie salami kinowymi</Text>
+        </TouchableOpacity>
+
         <View style={styles.statsGrid}>
           <StatCard title="Sprzedane Bilety" value={stats.ticketsSoldToday} />
           <StatCard title="Utarg (PLN)" value={`${stats.revenueToday} zł`} />
@@ -152,6 +160,23 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
   actionButtonText: {
+    color: COLORS.text,
+    fontSize: SIZES.fontMedium,
+    fontWeight: 'bold',
+  },
+  roomsManageButton: {
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.primary,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SPACING.md,
+    borderRadius: SIZES.radius,
+    gap: SPACING.sm,
+    marginTop: -SPACING.sm,
+  },
+  roomsManageButtonText: {
     color: COLORS.text,
     fontSize: SIZES.fontMedium,
     fontWeight: 'bold',

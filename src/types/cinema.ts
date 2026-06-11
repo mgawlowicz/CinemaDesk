@@ -44,5 +44,15 @@ export interface TicketIssue {
   status: 'open' | 'resolved';
 }
 
+export interface CinemaRoom {
+  id: string;
+  name: string;
+  capacity: number;
+  status: 'available' | 'cleaning' | 'maintenance';
+  statusLabel: string;
+  notes?: string;
+}
+
+
 
 

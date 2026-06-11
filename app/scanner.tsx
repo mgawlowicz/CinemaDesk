@@ -42,7 +42,6 @@ export default function TicketScanner() {
 
     let title = 'Bilet Nieważny ❌';
     let message = 'Ten kod QR nie pasuje do żadnego aktywnego biletu w systemie.';
-    let isSuccess = false;
 
     const getMovieWithFallback = (id: string) => {
       let movie = CinemaDataService.getMovieById(id);
@@ -73,19 +72,17 @@ export default function TicketScanner() {
       if (ticket && ticket.movieId) {
         const movie = getMovieWithFallback(ticket.movieId);
         if (movie) {
-          isSuccess = true;
           title = 'Bilet Poprawny! ✅';
           message = `Film: ${movie.title}\nSala: ${ticket.room || 'Sala 1'}\nRząd: ${ticket.row || 'A'}, Miejsce: ${ticket.seat || '1'}\nID Biletu: ${ticket.ticketId || 'B-' + Math.floor(Math.random() * 9000)}`;
         }
       }
-    } catch (e) {
+    } catch {
       // Obsługa prostego formatu tekstowego, np. "cinemadesk-ticket-1"
       const match = data.trim().match(/^cinemadesk-ticket-(.+)$/);
       if (match) {
         const movieId = match[1];
         const movie = getMovieWithFallback(movieId);
         if (movie) {
-          isSuccess = true;
           title = 'Bilet Poprawny! ✅';
           const randomRow = ['B', 'C', 'D', 'E', 'F'][Math.floor(Math.random() * 5)];
           const randomSeat = Math.floor(Math.random() * 10) + 1;
