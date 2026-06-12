@@ -1,4 +1,4 @@
-import { Movie, Screening, DashboardStats, TicketIssue } from '../types/cinema';
+import { Movie, Screening, DashboardStats } from '../types/cinema';
 import { getPopularMovies, getMovieDetails } from './MovieApiService';
 
 let MOCK_MOVIES: Movie[] = [];
@@ -33,6 +33,7 @@ const MOCK_SCREENINGS: Screening[] = [
 ];
 
 let reportedIssues: any[] = [];
+const bookedSeatsCache: Record<string, string[]> = {};
 
 export class CinemaDataService {
   static async loadMoviesFromApi() {
@@ -174,6 +175,23 @@ export class CinemaDataService {
       }
     }
     return undefined;
+  }
+
+  static getBookedSeats(screeningId: string): string[] {
+    return bookedSeatsCache[screeningId] || [];
+  }
+
+  static bookSeats(screeningId: string, seats: string[]) {
+    if (!bookedSeatsCache[screeningId]) {
+      bookedSeatsCache[screeningId] = [];
+    }
+    bookedSeatsCache[screeningId].push(...seats);
+
+    // Aktualizujemy wolne miejsca na seansie
+    const screening = MOCK_SCREENINGS.find(s => s.id === screeningId);
+    if (screening) {
+      screening.availableSeats = Math.max(0, screening.availableSeats - seats.length);
+    }
   }
 
   static getMovieStats(movieId: string) {

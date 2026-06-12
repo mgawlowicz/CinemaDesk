@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View, TouchableOpacity, ScrollView, Dimensions } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, ScrollView, Dimensions, Modal, Image, Linking, ActivityIndicator, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, SIZES, SPACING } from '../../src/constants/theme';
@@ -33,16 +33,29 @@ export default function SeatSelection() {
   });
   
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
-  
-  const [occupiedSeats] = useState(() => {
-    const occupied = new Set<string>();
-    for (let i = 0; i < 15; i++) {
-      const row = Math.floor(Math.random() * ROWS.length);
-      const col = Math.floor(Math.random() * 10);
-      occupied.add(`${row}-${col}`);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [qrUrl, setQrUrl] = useState('');
+  const [bookingLoading, setBookingLoading] = useState(false);
+
+  const [randomOccupied] = useState<Record<string, Set<string>>>(() => ({}));
+
+  const occupiedSeats = (() => {
+    if (!selectedScreening) return new Set<string>();
+    const sId = selectedScreening.id;
+    if (!randomOccupied[sId]) {
+      const occupied = new Set<string>();
+      for (let i = 0; i < 15; i++) {
+        const row = Math.floor(Math.random() * ROWS.length);
+        const col = Math.floor(Math.random() * 10);
+        occupied.add(`${row}-${col}`);
+      }
+      randomOccupied[sId] = occupied;
     }
-    return occupied;
-  });
+    const finalOccupied = new Set<string>(randomOccupied[sId]);
+    const booked = CinemaDataService.getBookedSeats(sId);
+    booked.forEach(seat => finalOccupied.add(seat));
+    return finalOccupied;
+  })();
 
   const changeScreening = (screening: Screening) => {
     setSelectedScreening(screening);
@@ -58,6 +71,85 @@ export default function SeatSelection() {
     } else {
       setSelectedSeats((prev) => [...prev, seatId]);
     }
+  };
+
+  const handleConfirmBooking = async () => {
+    if (selectedSeats.length === 0) return;
+
+    setBookingLoading(true);
+    try {
+      // przygotowanie danych do kodu QR
+      const firstSeat = selectedSeats[0];
+      const [r, c] = firstSeat.split('-');
+      const ticketInfo = {
+        movieId: movie.id,
+        room: selectedScreening.room,
+        row: ROWS[parseInt(r)],
+        seat: (parseInt(c) + 1).toString(),
+        ticketId: 'B-' + Math.floor(100000 + Math.random() * 900000),
+      };
+
+      // link do generatora QR
+      const jsonStr = JSON.stringify(ticketInfo);
+      const encodedData = encodeURIComponent(jsonStr);
+      const generatedQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodedData}`;
+      setQrUrl(generatedQrUrl);
+
+      // wyslanie sprzedaży na api (POST)
+      await fetch('https://jsonplaceholder.typicode.com/posts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          title: `Sprzedaz biletow - ${movie.title}`,
+          body: JSON.stringify({
+            screeningId: selectedScreening.id,
+            seats: selectedSeats,
+            totalPrice: totalPrice,
+            ticketDetails: ticketInfo,
+          }),
+          userId: 10,
+        }),
+      });
+
+      // zapisanie zajetych miejsc w pamieci
+      CinemaDataService.bookSeats(selectedScreening.id, selectedSeats);
+
+      // otwarcie modala z biletem
+      setModalVisible(true);
+    } catch (error) {
+      console.error(error);
+      Alert.alert('Błąd API (POST)', 'Nie udało się zarejestrować transakcji sprzedaży.');
+    } finally {
+      setBookingLoading(false);
+    }
+  };
+
+  const handleSendEmail = () => {
+    const seatsList = selectedSeats.map(s => {
+      const [r, c] = s.split('-');
+      return `${ROWS[parseInt(r)]}${parseInt(c) + 1}`;
+    }).join(', ');
+
+    const bodyText = `Dziekujemy za zakup biletow w CinemaDesk!
+
+Szczegoly transakcji:
+Film: ${movie.title}
+Sala: ${selectedScreening.room}
+Miejsca: ${seatsList}
+Koszt: ${totalPrice} zl
+
+Wygenerowany kod QR do weryfikacji przy wejsciu (otworz w przegladarce na komputerze):
+${qrUrl}`;
+
+    Linking.openURL(`mailto:?subject=Bilet do kina - ${movie.title}&body=${encodeURIComponent(bodyText)}`);
+  };
+
+  const handleCloseModal = () => {
+    setModalVisible(false);
+    setSelectedSeats([]); // Czyścimy wybór
+    setQrUrl('');
   };
 
   if (!movie || !selectedScreening) return null;
@@ -95,7 +187,53 @@ export default function SeatSelection() {
         bottomInset={insets.bottom} 
         date={selectedScreening.date}
         time={selectedScreening.startTime}
+        onConfirm={handleConfirmBooking}
+        loading={bookingLoading}
       />
+
+      {/* Modal z podsumowaniem i kodem QR */}
+      <Modal
+        visible={modalVisible}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={handleCloseModal}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Bilety Zakupione! 🎉</Text>
+            
+            <View style={styles.modalDetails}>
+              <Text style={styles.modalText}>Film: <Text style={{ color: COLORS.text, fontWeight: 'bold' }}>{movie.title}</Text></Text>
+              <Text style={styles.modalText}>Sala: <Text style={{ color: COLORS.text, fontWeight: 'bold' }}>{selectedScreening.room}</Text></Text>
+              <Text style={styles.modalText}>Miejsca: <Text style={{ color: COLORS.text, fontWeight: 'bold' }}>
+                {selectedSeats.map(s => {
+                  const [r, c] = s.split('-');
+                  return `${ROWS[parseInt(r)]}${parseInt(c) + 1}`;
+                }).join(', ')}
+              </Text></Text>
+              <Text style={styles.modalText}>Koszt: <Text style={{ color: COLORS.primary, fontWeight: 'bold' }}>{totalPrice} zł</Text></Text>
+            </View>
+
+            {qrUrl ? (
+              <View style={styles.qrContainer}>
+                <Image source={{ uri: qrUrl }} style={styles.qrImage} />
+                <Text style={styles.qrSubtext}>Kod QR do skanowania na wejściu</Text>
+              </View>
+            ) : null}
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity style={[styles.modalBtn, styles.btnEmail]} onPress={handleSendEmail}>
+                <Ionicons name="mail-outline" size={20} color={COLORS.text} />
+                <Text style={styles.btnText}>Wyślij na e-mail</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={[styles.modalBtn, styles.btnClose]} onPress={handleCloseModal}>
+                <Text style={styles.btnText}>Zamknij</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -231,7 +369,7 @@ function Seat({ number, isSelected, isOccupied, onPress }: { number: number, isS
   );
 }
 
-function Footer({ selectedSeats, totalPrice, bottomInset, date, time }: { selectedSeats: string[], totalPrice: string, bottomInset: number, date: string, time: string }) {
+function Footer({ selectedSeats, totalPrice, bottomInset, date, time, onConfirm, loading }: { selectedSeats: string[], totalPrice: string, bottomInset: number, date: string, time: string, onConfirm: () => void, loading: boolean }) {
   const hasSelectedSeats = selectedSeats.length > 0;
 
   return (
@@ -277,14 +415,18 @@ function Footer({ selectedSeats, totalPrice, bottomInset, date, time }: { select
       </View>
 
       <TouchableOpacity 
-        style={[styles.confirmButton, !hasSelectedSeats && styles.disabledButton]}
+        style={[styles.confirmButton, (!hasSelectedSeats || loading) && styles.disabledButton]}
         activeOpacity={0.8}
-        onPress={() => alert('Bilety zostały wysłane do drukarki i do klienta!')}
-        disabled={!hasSelectedSeats}
+        onPress={onConfirm}
+        disabled={!hasSelectedSeats || loading}
       >
-        <Text style={styles.confirmButtonText}>
-          {hasSelectedSeats ? `Drukuj bilety (${totalPrice} zł)` : 'Wybierz miejsce'}
-        </Text>
+        {loading ? (
+          <ActivityIndicator color={COLORS.text} size="small" />
+        ) : (
+          <Text style={styles.confirmButtonText}>
+            {hasSelectedSeats ? `Drukuj bilety (${totalPrice} zł)` : 'Wybierz miejsce'}
+          </Text>
+        )}
       </TouchableOpacity>
     </View>
   );
@@ -563,6 +705,82 @@ const styles = StyleSheet.create({
   },
   seatChipText: {
     color: COLORS.primary,
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.85)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SPACING.lg,
+  },
+  modalContent: {
+    backgroundColor: COLORS.surface,
+    borderRadius: SIZES.radius,
+    padding: SPACING.lg,
+    width: '100%',
+    maxWidth: 340,
+    alignItems: 'center',
+    gap: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  modalTitle: {
+    color: COLORS.text,
+    fontSize: SIZES.fontLarge,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  modalDetails: {
+    alignSelf: 'stretch',
+    backgroundColor: COLORS.background,
+    padding: SPACING.md,
+    borderRadius: 8,
+    gap: 6,
+  },
+  modalText: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+  },
+  qrContainer: {
+    alignItems: 'center',
+    gap: 8,
+    marginTop: SPACING.xs,
+  },
+  qrImage: {
+    width: 180,
+    height: 180,
+    borderRadius: 8,
+    backgroundColor: 'white',
+  },
+  qrSubtext: {
+    color: COLORS.textSecondary,
+    fontSize: 11,
+  },
+  modalActions: {
+    alignSelf: 'stretch',
+    gap: SPACING.sm,
+    marginTop: SPACING.xs,
+  },
+  modalBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 12,
+    borderRadius: 8,
+    gap: 8,
+  },
+  btnEmail: {
+    backgroundColor: COLORS.primary,
+  },
+  btnClose: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  btnText: {
+    color: COLORS.text,
     fontSize: 14,
     fontWeight: 'bold',
   },

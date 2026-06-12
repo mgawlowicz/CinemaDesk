@@ -43,6 +43,13 @@ export default function RootLayout() {
               gestureEnabled: true
             }}
           />
+          <Stack.Screen
+            name="rooms"
+            options={{
+              presentation: "card",
+              gestureEnabled: true
+            }}
+          />
         </Stack>
       </View>
     </SafeAreaProvider>
